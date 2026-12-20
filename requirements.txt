@@ -1,0 +1,4 @@
+psutil>=5.9
+pywin32>=305
+pythonnet>=2.5
+Pillow>=9.0

@@ -1,0 +1,23 @@
+{
+  "margin_right": 14,
+  "margin_top": 12,
+  "alpha": 0.6,
+  "refresh_ms": 1000,
+  "click_through": false,
+  "hotkey_toggle": "Ctrl+Alt+H",
+  "hotkey_quit": "Ctrl+Alt+Q",
+  "show_fps": true,
+  "show_frametime": true,
+  "show_cpu": true,
+  "show_gpu": true,
+  "show_vram": true,
+  "show_ram": true,
+  "show_net": true,
+  "temp_warn": 88,
+  "temp_hot": 93,
+  "report_url": "",
+  "report_interval": 5,
+  "stats_port": 0,
+  "acpi_temp": false,
+  "layer_mode": "auto"
+}
