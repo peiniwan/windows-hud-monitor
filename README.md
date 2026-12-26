@@ -44,7 +44,7 @@ FPS · 1% Low · 帧时间 · CPU / GPU 温度 · 显存 · 内存 · 网速
 
 ## 快速开始
 
-1. 到 [Releases](https://github.com/peiniwan/windows-hud-monitor/releases/latest) 下载 `windows-hud-monitor-v1.0.0.zip`，解压到任意目录；或者直接 `git clone` 本仓库。
+1. 到 [Releases](https://github.com/peiniwan/windows-hud-monitor/releases/latest) 下载 `windows-hud-monitor-v1.0.1.zip`，解压到任意目录；或者直接 `git clone` 本仓库。
 2. 在程序目录打开终端，安装依赖：
 
    ```powershell
@@ -223,6 +223,12 @@ Win10/11 的「显示桌面」（Win + D 或任务栏最右侧按钮）会把壁
 <summary><b>GPU 温度 / 显存显示 --</b></summary>
 
 这几项数据来自 `nvidia-smi`，需要 NVIDIA 显卡驱动。AMD / Intel 显卡上这几行会保持 `--`，其他指标不受影响。
+</details>
+
+<details>
+<summary><b>装在中文路径下（例如 D:\工具\hud-monitor）能用吗</b></summary>
+
+可以。路径含非 ASCII 字符时，程序首次启动会把 `lhm/` 和 `PresentMon.exe` 复制到 `C:\ProgramData\HudMonitor\` 再从那里加载（.NET 会把中文路径当成网络位置，PresentMon 从中文路径启动会报 `access denied`）。缓存目录需要可写；以后如果手动更新了 `lhm/` 里的 DLL，删掉 `C:\ProgramData\HudMonitor\` 让它重新复制即可。
 </details>
 
 <details>

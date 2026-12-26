@@ -49,7 +49,7 @@ FPS · 1% Low · frametime · CPU / GPU temperatures · VRAM · RAM · network s
 
 ## Quick start
 
-1. Download `windows-hud-monitor-v1.0.0.zip` from the [latest release](https://github.com/peiniwan/windows-hud-monitor/releases/latest) and extract it anywhere, or `git clone` this repository.
+1. Download `windows-hud-monitor-v1.0.1.zip` from the [latest release](https://github.com/peiniwan/windows-hud-monitor/releases/latest) and extract it anywhere, or `git clone` this repository.
 2. Install the Python dependencies in that folder:
 
    ```powershell
@@ -172,6 +172,12 @@ Run as administrator and keep the `lhm/` folder intact. `lhm/` is pinned to Libr
 <summary><b>GPU temperature / VRAM shows --</b></summary>
 
 These readings come from `nvidia-smi`. They require an NVIDIA GPU and driver; on AMD / Intel graphics those rows stay `--` while everything else works.
+</details>
+
+<details>
+<summary><b>Can I install it under a non-ASCII path (for example a Chinese folder name)?</b></summary>
+
+Yes. When the install path contains non-ASCII characters, the app copies `lhm/` and `PresentMon.exe` to `C:\ProgramData\HudMonitor\` on first launch and loads them from there (.NET treats non-ASCII paths as network locations, and PresentMon fails with `access denied` when started from one). The cache folder must be writable; if you replace the DLLs in `lhm/` later, delete `C:\ProgramData\HudMonitor\` so the copy is refreshed.
 </details>
 
 ## Project layout

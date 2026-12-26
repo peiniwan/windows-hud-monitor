@@ -83,6 +83,21 @@ def log(msg):
         pass
 
 
+def ascii_cache_root():
+    """返回一个只含 ASCII 字符的缓存目录（用于中文路径下放 LHM/PresentMon 副本）。"""
+    if all(ord(ch) < 128 for ch in BASE):
+        return BASE
+    for base in (os.environ.get("ProgramData"), r"C:\ProgramData"):
+        if base and all(ord(ch) < 128 for ch in base):
+            dst = os.path.join(base, "HudMonitor")
+            try:
+                os.makedirs(dst, exist_ok=True)
+                return dst
+            except Exception as e:
+                log("cache dir failed: %r" % (e,))
+    return None
+
+
 def load_config():
     cfg = dict(DEFAULTS)
     changed = False
@@ -172,6 +187,7 @@ class FpsSource(object):
         self.low = 0.0
         self.state = "off"         # off / running / error
         self.proc = None
+        self.pm = PRESENTMON
         if not os.path.exists(PRESENTMON):
             self.state = "missing"
             return
@@ -179,12 +195,24 @@ class FpsSource(object):
             # PresentMon 需要 ETW 权限，非管理员启动会挂住
             self.state = "need_admin"
             return
+        # PresentMon 从中文路径启动时会报 access denied，先复制到 ASCII 缓存路径
+        if not all(ord(ch) < 128 for ch in PRESENTMON):
+            cache = ascii_cache_root()
+            if cache:
+                dst = os.path.join(cache, "PresentMon.exe")
+                try:
+                    import shutil
+                    if (not os.path.exists(dst)) or os.path.getsize(dst) != os.path.getsize(PRESENTMON):
+                        shutil.copy2(PRESENTMON, dst)
+                    self.pm = dst
+                except Exception as e:
+                    log("presentmon: cache copy failed %r" % (e,))
         threading.Thread(target=self._run, daemon=True).start()
         threading.Thread(target=self._calc, daemon=True).start()
 
     def _run(self):
         clean_etw_sessions()
-        cmd = [PRESENTMON, "--output_stdout", "--v1_metrics",
+        cmd = [self.pm, "--output_stdout", "--v1_metrics",
                "--no_console_stats", "--session_name", "HudMonitor",
                "--stop_existing_session"]
         si = subprocess.STARTUPINFO()
@@ -304,13 +332,49 @@ class Collector(object):
         self._temp_warn = cfg.get("temp_warn", 75)
         threading.Thread(target=self._loop, daemon=True).start()
 
+    def _ascii_lhm_dir(self, src):
+        """返回只含 ASCII 字符的 LHM 目录。
+        .NET 的 Assembly.LoadFrom 遇到中文路径会把它当成网络位置（0x80131515），
+        所以路径含非 ASCII 字符时，把文件复制到 ProgramData 下的 ASCII 路径再加载。"""
+        import shutil
+        if all(ord(ch) < 128 for ch in src):
+            return src
+        dst = None
+        for base in (os.environ.get("ProgramData"), r"C:\ProgramData"):
+            if base and all(ord(ch) < 128 for ch in base):
+                dst = os.path.join(base, "HudMonitor", "lhm")
+                break
+        if not dst:
+            return None
+        try:
+            if not os.path.exists(os.path.join(dst, "LibreHardwareMonitorLib.dll")):
+                log("lhm: non-ascii path, copying runtime files to %s" % dst)
+                for root, dirs, files in os.walk(src):
+                    rel = os.path.relpath(root, src)
+                    out = dst if rel == "." else os.path.join(dst, rel)
+                    os.makedirs(out, exist_ok=True)
+                    for fn in files:
+                        if fn.lower().endswith(".pdb"):
+                            continue
+                        s = os.path.join(root, fn)
+                        d = os.path.join(out, fn)
+                        if (not os.path.exists(d)) or os.path.getsize(d) != os.path.getsize(s):
+                            shutil.copy2(s, d)
+            return dst
+        except Exception as e:
+            log("lhm: copy to ascii path failed %r" % (e,))
+            return None
+
     def _init_lhm_dll(self):
         """直接用 LibreHardwareMonitorLib.dll 读 CPU 核心温度。
         很多笔记本的 ACPI 热区读数是固定值（不跟负载变化），LHM 的内核驱动能直接
         读取核心温度。加载驱动需要管理员权限，所以 HUD 需要以最高权限运行。"""
         self._lhm_computer = None
         try:
-            lhm_dir = os.path.join(BASE, "lhm")
+            lhm_dir = self._ascii_lhm_dir(os.path.join(BASE, "lhm"))
+            if not lhm_dir:
+                log("lhm: no ascii-safe path available")
+                return
             dll = os.path.join(lhm_dir, "LibreHardwareMonitorLib.dll")
             if not os.path.exists(dll):
                 log("lhm: dll not found")
